@@ -108,7 +108,7 @@ dialog{margin:auto;width:min(92vw,400px);padding:22px;border:0;border-radius:24p
 <div class="col"><section class="card" style="--o:1"><h2><i class="hi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></i>Vrednost po količini</h2><div class="grp" id="shares"></div></section>
 </div>
 </div></main>
-<footer>Cena temelji na žetonu PAX Gold (PAXG), preračunanem na gram. Je približek vrednosti zlata, ne prodajna ali odkupna cena fizičnega zlata.<br>Samodejno osveževanje vsako minuto · podatki se shranjujejo v tem brskalniku.</footer>
+<footer>Cena temelji na žetonu PAX Gold (PAXG), preračunanem na gram. Grafa 10 let in »Vse« (od 1999) pred nastankom PAXG temeljita na mesečnih cenah zlata (World Bank) in tečaju ECB. Je približek vrednosti zlata, ne prodajna ali odkupna cena fizičnega zlata.<br>Samodejno osveževanje vsako minuto · podatki se shranjujejo v tem brskalniku.</footer>
 <nav class="tabs" aria-label="Razdelki"><button data-t="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg>Trg</button><button data-t="pf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/></svg>Portfelj</button><button data-t="tl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>Pretvornik</button></nav>
 <div id="toast" role="status"></div>
 <dialog id="installDialog" aria-labelledby="installTitle"><div class="top"><h2 id="installTitle">Namesti Zlato</h2><button id="closeInstall" class="ic" aria-label="Zapri">×</button></div><p id="installHelp"></p><p id="installStatus" class="mu"></p><button id="installDone" class="b p w">Razumem</button></dialog>
@@ -117,7 +117,7 @@ dialog{margin:auto;width:min(92vw,400px);padding:22px;border:0;border-radius:24p
 const C={"gold": true, "name": "Zlato", "unit": "g", "symbol": "Au", "id": "pax-gold", "key": "goldTrackerPortfolio", "cache": "goldTrackerCache", "divisor": 31.1034768, "shares": [1, 10, 50, 100, 1000], "accent": "#ffd60a", "slug": "zlato"},$=id=>document.getElementById(id),BIN='https://data-api.binance.vision/api/v3/',CG='https://api.coingecko.com/api/v3/',nfs={};
 const num=(v,d=2)=>Number.isFinite(v)?(nfs[d]||(nfs[d]=new Intl.NumberFormat('sl-SI',{minimumFractionDigits:d,maximumFractionDigits:d}))).format(v):'—',eur=v=>Number.isFinite(v)?num(v)+' €':'—';
 const read=(k,f=null)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-const RANGES=[['3h','3 ure',3*36e5,'1m',180],['12h','12 ur',12*36e5,'5m',144],['1d','24 ur',864e5,'15m',96],['7d','7 dni',7*864e5,'1h',168],['1m','1 mes.',30*864e5,'4h',180],['3m','3 mes.',90*864e5,'1d',90],['1y','1 leto',365*864e5,'1d',365],['5y','5 let',5*365*864e5,'1w',261],['max','Vse',0,'1w',1000]].map(a=>({k:a[0],l:a[1],ms:a[2],iv:a[3],lim:a[4]}));
+const RANGES=[['3h','3 ure',3*36e5,'1m',180],['12h','12 ur',12*36e5,'5m',144],['1d','24 ur',864e5,'15m',96],['7d','7 dni',7*864e5,'1h',168],['1m','1 mes.',30*864e5,'4h',180],['3m','3 mes.',90*864e5,'1d',90],['1y','1 leto',365*864e5,'1d',365],['5y','5 let',5*365*864e5,'1w',261],['10y','10 let',10*365*864e5,'1w',1000],['max','Vse',0,'1w',1000]].map(a=>({k:a[0],l:a[1],ms:a[2],iv:a[3],lim:a[4]}));
 const IV={'1m':6e4,'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
 let price=null,quote=null,hist=[],range=read(C.key+'_range','1d'),req=0,busy=false,geo=null,snapshots=read(C.key+'_snapshots',[]),toastT;
 if(!Array.isArray(snapshots))snapshots=[];if(!RANGES.some(r=>r.k===range))range='1d';
@@ -222,11 +222,22 @@ $('refresh').onclick=()=>refresh();
 // ---------- zgodovina in graf ----------
 for(const r of RANGES){const b=document.createElement('button');b.textContent=r.l;b.dataset.k=r.k;b.onclick=()=>{range=r.k;write(C.key+'_range',range);loadHistory(false);b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})};$('ranges').append(b)}
 async function klines(sym,r){const rows=await json(BIN+'klines?symbol='+sym+'&interval='+r.iv+'&startTime='+(r.ms?Date.now()-r.ms-IV[r.iv]:0)+'&limit='+Math.min(1000,r.lim+3));if(!Array.isArray(rows)||!rows.length)throw Error('h');return rows.map(x=>[x[0],+x[4]])}
-async function getHistory(r){try{if(C.gold){const[p,e]=await Promise.all([klines('PAXGUSDT',r),klines('EURUSDT',r)]);let j=0,fx=0;const out=[];for(const[t,v]of p){while(j<e.length&&e[j][0]<=t)fx=e[j++][1];if(fx>0)out.push([t,v/fx/C.divisor])}if(out.length>1)return{data:out,source:'Binance · PAXG/EUR'}}else return{data:await klines('BTCEUR',r),source:'Binance · BTC/EUR'}}catch{}
+const FR='https://api.frankfurter.dev/v1/';
+async function longHist(r){const now=Date.now(),start=r.ms?now-r.ms:Date.UTC(1999,0,4),ds=t=>new Date(t).toISOString().slice(0,10);
+const[g,f]=await Promise.all([json('https://freegoldapi.com/data/latest.json'),json(FR+ds(start-14*864e5)+'..?base=USD&symbols=EUR')]);
+const fx=Object.entries(f.rates||{}).map(([d,o])=>[Date.parse(d),+o.EUR]).filter(x=>x[1]>0).sort((a,b)=>a[0]-b[0]);
+if(!Array.isArray(g)||!fx.length)throw Error('h');
+let bin=[];try{const[p,e]=await Promise.all([klines('PAXGUSDT',{ms:0,iv:'1w',lim:1000}),klines('EURUSDT',{ms:0,iv:'1w',lim:1000})]);let j=0,q=0;for(const[t,v]of p){while(j<e.length&&e[j][0]<=t)q=e[j++][1];if(q>0)bin.push([t,v/q/C.divisor])}}catch{}
+const cut=bin.length?bin[0][0]:Infinity,out=[];let j=0,rate=fx[0][1];
+for(const x of g){const t=Date.parse(x.date);if(!(t>=start&&t<cut&&x.price>0))continue;while(j<fx.length&&fx[j][0]<=t)rate=fx[j++][1];out.push([t,x.price*rate/C.divisor])}
+for(const p of bin)if(p[0]>=start)out.push(p);
+if(out.length<2)throw Error('h');return{data:out,source:'freegoldapi (World Bank/Yahoo) + ECB'+(bin.length?' + Binance PAXG':'')}}
+async function getHistory(r){if(C.gold&&(r.k==='10y'||r.k==='max')){try{return await longHist(r)}catch{}}
+try{if(C.gold){const[p,e]=await Promise.all([klines('PAXGUSDT',r),klines('EURUSDT',r)]);let j=0,fx=0;const out=[];for(const[t,v]of p){while(j<e.length&&e[j][0]<=t)fx=e[j++][1];if(fx>0)out.push([t,v/fx/C.divisor])}if(out.length>1)return{data:out,source:'Binance · PAXG/EUR'}}else return{data:await klines('BTCEUR',r),source:'Binance · BTC/EUR'}}catch{}
 if(!r.ms||r.ms>365*864e5)throw Error('h');const days=r.ms<=864e5?1:r.ms<=7*864e5?7:r.ms<=30*864e5?30:r.ms<=90*864e5?90:365,d=await json(CG+'coins/'+C.id+'/market_chart?vs_currency=eur&days='+days),cut=Date.now()-r.ms;return{data:d.prices.filter(p=>p[0]>=cut).map(p=>[p[0],p[1]/C.divisor]),source:'CoinGecko'+(C.gold?' · PAXG':'')}}
 async function loadHistory(silent){const my=++req,r=R();document.querySelectorAll('#ranges button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===range)));
 if(!silent){hist=[];geo=null;$('chart').innerHTML='<div class="empty">Pridobivam zgodovino …</div>';for(const id of['low','high','first','spread'])$(id).textContent='—';$('roLabel').textContent='—';$('roValue').textContent='—'}
-const key=C.key+'_h4_'+r.k,ttl=r.ms<=864e5?45e3:r.ms<=7*864e5?18e4:r.ms<=30*864e5?6e5:36e5,c=read(key);let res=null,old=false;
+const key=C.key+'_h5_'+r.k,ttl=r.ms<=864e5?45e3:r.ms<=7*864e5?18e4:r.ms<=30*864e5?6e5:36e5,c=read(key);let res=null,old=false;
 try{if(c&&Date.now()-c.timestamp<ttl)res=c;else{res=await getHistory(r);res.timestamp=Date.now();write(key,res)}}catch{if(c){res=c;old=true}}
 if(my!==req)return;const data=(res?.data||[]).filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[1]>0&&(!r.ms||p[0]>=Date.now()-r.ms)).sort((a,b)=>a[0]-b[0]);
 if(data.length<2){if(!hist.length){$('chart').innerHTML='<div class="empty">Zgodovina trenutno ni dosegljiva.<br>Izberi drugo obdobje ali osveži.</div>'}return}
